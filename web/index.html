@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ollama Lab</title>
+  <link rel="stylesheet" href="/style.css?v=3">
+  <script defer src="/vendor/markdown-it-15.0.3.min.js"></script>
+  <script defer src="/chat.js?v=7"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand"><span aria-hidden="true">◈</span> Ollama Lab</div>
+    <button id="new" type="button">＋ New conversation</button>
+    <nav id="history" aria-label="Conversations"></nav>
+  </aside>
+  <main>
+    <header>
+      <label for="backend">Backend</label>
+      <select id="backend">
+        <option value="docker">Docker Ollama</option>
+        <option value="native">Native Ollama (Metal)</option>
+      </select>
+      <label for="model">Model</label>
+      <select id="model" disabled><option>Connecting…</option></select>
+      <span id="parameters"></span>
+    </header>
+    <section id="thread" aria-label="Chat messages" tabindex="0"></section>
+    <footer>
+      <form id="composer">
+        <textarea id="prompt" rows="1" aria-label="Message" placeholder="Write a message…"></textarea>
+        <div class="composer-actions">
+          <label class="search-toggle" title="Search queries are sent to your configured web search provider">
+            <input id="web-search" type="checkbox"> Search the web
+          </label>
+          <button id="send" disabled>Send</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+    </footer>
+  </main>
+  <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-heading">Delete conversation?</h2>
+      <p id="delete-description">This removes <strong id="delete-title"></strong> from this browser’s history.</p>
+      <div class="dialog-actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button class="danger" value="delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

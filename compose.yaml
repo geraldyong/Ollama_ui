@@ -1,0 +1,44 @@
+name: ollama-lab
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11435}:11434"
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  chat:
+    depends_on:
+      - search
+    image: nginx:alpine
+    restart: unless-stopped
+    environment:
+      NGINX_ENVSUBST_FILTER: "^OLLAMA_.*_URL$"
+      OLLAMA_DOCKER_URL: ${OLLAMA_DOCKER_URL:-http://ollama:11434}
+      OLLAMA_NATIVE_URL: ${OLLAMA_NATIVE_URL:-http://host.docker.internal:11434}
+    ports:
+      - "127.0.0.1:${OLLAMA_CHAT_PORT:-8085}:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+
+  search:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/app/search_server.py"]
+    restart: unless-stopped
+    environment:
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+    volumes:
+      - ./agent:/app:ro
+
+volumes:
+  models:
