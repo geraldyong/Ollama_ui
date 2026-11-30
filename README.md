@@ -18,21 +18,55 @@ Ollama store their models separately.
 
 ## Start native Ollama on macOS
 
-On Apple Silicon, open Ollama.app or, if you installed the Ollama CLI, run this
-in a separate Terminal window and leave it running.
+### Set up Ollama with Homebrew
+
+On Apple Silicon, with Homebrew and Docker Desktop installed:
+
+1. Install Ollama and start it as a background service. Homebrew also registers
+   it to start when you log in. Quit Ollama.app or stop any existing
+   `ollama serve` process first if it already listens on port 11434.
+   [Homebrew Ollama formula](https://formulae.brew.sh/formula/ollama)
+
+   ```sh
+   brew install ollama
+   brew services start ollama
+   brew services list
+   ```
+
+2. List the native server's installed models, download Qwen3 4B, and check
+   that it appears in the list. These commands target the native server on
+   `127.0.0.1:11434` by default.
+
+   ```sh
+   ollama list
+   ollama pull qwen3:4b
+   ollama list
+   ```
+
+3. From the repository root, start the UI and search service if they are
+   stopped.
+
+   ```sh
+   docker compose up -d chat
+   ```
+
+   Open [Ollama Lab](http://127.0.0.1:8085/), select **Native Ollama (Metal)**
+   and `qwen3:4b`, then send a test prompt. The UI connects to the Mac
+   through Docker Desktop's `host.docker.internal` address.
+
+Use `brew services stop ollama` to stop the Homebrew service.
+
+### Run Ollama in the foreground
+
+For a temporary session, stop the Homebrew service if it is running, then
+leave this command running in a separate Terminal window.
 
 ```sh
 OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
 ```
 
-Run the following in another Terminal window to install the model locally.
-
-```sh
-OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3:4b
-```
-
-Docker Desktop reaches the native server through `host.docker.internal`. To run
-the UI and search service with only native Ollama, use `docker compose up -d chat`.
+You can also use Ollama.app as the native server. Once your server is running,
+use the same model download and UI steps above.
 
 ## Run the smoke tests
 
