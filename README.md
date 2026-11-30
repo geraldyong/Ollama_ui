@@ -1,6 +1,14 @@
 # Ollama local agent lab
 
-Docker Compose runs Ollama on `127.0.0.1:11435` with cloud features disabled. Models persist in the Compose volume across container restarts and `docker compose down`. On Apple Silicon with Docker Desktop, inference uses CPU.
+Ollama Lab helps you compare running the same model on an Apple Silicon Mac
+with Docker Ollama on CPU and native Ollama with Metal GPU acceleration. Use
+the same browser chat interface, model tag, and prompts to see how response
+times differ, and check processor usage with `ollama ps`. The repository
+includes a Docker Compose stack for containerized Ollama with persistent model
+storage, a browser UI with a backend picker, a web search service that adds
+source links to chat replies, and Python smoke tests for both backend routes
+and web search. It also documents how to install and run the native server
+on macOS.
 
 ## Start Docker Ollama and the UI
 
