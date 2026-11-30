@@ -2,23 +2,85 @@
 
 Docker Compose runs Ollama on `127.0.0.1:11435` with cloud features disabled. Models persist in the Compose volume across container restarts and `docker compose down`. On Apple Silicon with Docker Desktop, inference uses CPU.
 
-## Start and verify
+## Start Docker Ollama and the UI
 
-From this directory, with Docker Desktop running and Python 3 available:
+Run from the repository root with Docker Desktop running. Python 3 is used for
+the tests.
 
 ```sh
 docker compose up -d --wait
 docker compose exec -T ollama ollama pull qwen3:4b
-python3 smoke_test.py
 ```
 
-[Qwen3 4B](https://ollama.com/library/qwen3%3A4b) is Apache 2.0 licensed, supports tool calling, and requires a download of about 2.5 GB. The smoke test asks the model to look up stock in a mock inventory, feeds back the tool result, and checks the final answer. The test uses Python's standard library.
+Open [Ollama Lab](http://127.0.0.1:8085/). [Qwen3 4B](https://ollama.com/library/qwen3%3A4b)
+supports tool calling and takes about 2.5 GB per installation. Docker and native
+Ollama store their models separately.
+
+## Start native Ollama on macOS
+
+On Apple Silicon, open Ollama.app or, if you installed the Ollama CLI, run this
+in a separate Terminal window and leave it running.
+
+```sh
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+Run the following in another Terminal window to install the model locally.
+
+```sh
+OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3:4b
+```
+
+Docker Desktop reaches the native server through `host.docker.internal`. To run
+the UI and search service with only native Ollama, use `docker compose up -d chat`.
+
+## Run the smoke tests
+
+The automated tests use Python's standard library and the running services.
+Use a tool-capable model. The defaults are the UI on port 8085 and
+`qwen3:4b` installed on both backends.
+
+```sh
+# Direct Docker API. Checks a two-turn inventory tool call.
+python3 smoke_test.py
+
+# UI proxy. Checks the home page, model list and metadata, streamed chat,
+# and the inventory tool call through each backend route.
+python3 -m unittest -v test_ui
+
+# Also send a public test query to the configured web search provider.
+OLLAMA_TEST_WEB_SEARCH=1 python3 -m unittest -v test_ui
+```
+
+To test a single backend, run `python3 -m unittest -v test_ui.UIProxyTests.test_docker_backend`
+or `python3 -m unittest -v test_ui.UIProxyTests.test_native_backend`.
+Set `OLLAMA_UI_URL` if the UI uses a different port, or `OLLAMA_TEST_MODEL`
+to test a different installed model.
+
+### Verify in the browser
+
+1. Start a **New conversation**, select **Docker Ollama** and `qwen3:4b`, and
+   ask it to reply with exactly `DOCKER_OK`.
+2. Start another conversation, select **Native Ollama (Metal)** and
+   `qwen3:4b`, and ask it to reply with exactly `NATIVE_OK`.
+3. Run these commands shortly after the replies to check where the models ran.
+
+   ```sh
+   docker compose exec -T ollama ollama ps
+   OLLAMA_HOST=127.0.0.1:11434 ollama ps
+   ```
+
+   For the Apple Silicon setup tested here, Docker reported `100% CPU` and
+   native Ollama reported `100% GPU`.
+4. In a new Docker conversation, enable **Search the web** and ask for the
+   official website of Singapore's National Library Board. Check that the
+   reply includes a **Search results** section with clickable source links.
 
 ## Connect an agent
 
 | Setting | Value |
 | --- | --- |
-| Native Ollama base URL | `http://127.0.0.1:11435` |
+| Docker Ollama API base URL | `http://127.0.0.1:11435` |
 | OpenAI-compatible base URL | `http://127.0.0.1:11435/v1` |
 | Model | `qwen3:4b` |
 | API key if required by the client | `ollama` |
@@ -44,10 +106,6 @@ Ollama (Metal)**. The model list and parameter count come from the selected
 backend. Conversations remember their backend. The native app and the Docker
 container each have their own installed models.
 
-On an Apple Silicon Mac, open Ollama.app to use its Metal backend. Docker
-Desktop reaches the app through `host.docker.internal`. To use only the web UI
-with the Mac app, run `docker compose up -d chat`.
-
 To configure the backend URLs and ports, add the desired overrides to a
 `.env` file in this directory. These are the defaults:
 
@@ -71,7 +129,7 @@ with the answer. Leave the checkbox off for regular local chat.
 The default provider is DuckDuckGo Lite, with a Wikipedia-only fallback when
 DuckDuckGo blocks automated requests. For general web results through a
 supported API, set `BRAVE_SEARCH_API_KEY` in the project's `.env` and run
-`docker compose up -d chat`. Keep the key out of version control.
+`docker compose up -d chat`. The repository ignores local `.env` files.
 
 ### Date and time
 
@@ -84,3 +142,39 @@ Models that advertise tool support can call `get_current_time` during chat.
 Its optional `timezone` argument accepts an IANA timezone or `UTC`. Omit it
 for the browser's timezone. The clock features work with web search off and
 make no external requests.
+
+## Troubleshooting
+
+- **Native model list works but inference fails with a Metal command-queue
+  error.** Start Ollama from your normal macOS Terminal, then send a prompt and
+  check the processor reported by `ollama ps`.
+- **Web search returns HTTP 502 with a certificate verification error.** The
+  search container needs the CA used by your network if HTTPS inspection is
+  enabled. Use a CA supplied by your network administrator or already trusted
+  by your Mac. For a persistent local configuration, create a PEM bundle that
+  includes the container's public roots and that CA. Mount it read-only in the
+  search service using a local `compose.override.yaml`.
+
+  ```sh
+  docker compose exec -T search cat /etc/ssl/cert.pem > search-ca-bundle.pem
+  cat /path/to/approved-network-ca.pem >> search-ca-bundle.pem
+  ```
+
+  ```yaml
+  services:
+    search:
+      environment:
+        SSL_CERT_FILE: /etc/ollama-lab/search-ca-bundle.pem
+      volumes:
+        - ./search-ca-bundle.pem:/etc/ollama-lab/search-ca-bundle.pem:ro
+  ```
+
+  Apply the override with `docker compose up -d search`, then run the live
+  search test again. The override and PEM files are ignored by Git.
+
+## License
+
+Ollama Lab is released under the [MIT License](LICENSE). The vendored
+markdown-it library retains its [upstream license](web/vendor/markdown-it-LICENSE).
+Ollama, model weights, and container images are obtained separately under their
+respective licenses.

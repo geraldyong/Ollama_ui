@@ -1,0 +1,24 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+compose.override.yaml
+compose.override.yml
+*.pem
+*.key
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local model data and logs
+.ollama/
+*.gguf
+*.log
+
+# macOS metadata
+.DS_Store
+._*
